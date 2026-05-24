@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sana Bir Mektup Var</title>
+    <style>
+        :root {
+            --bg-color: #f4eae1;
+            --envelope-color: #d3b19b;
+            --envelope-inside: #b58d75;
+            --paper-color: #fbf7f3;
+            --text-color: #4a3b32;
+            --spotify-green: #1db954;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            font-family: 'Georgia', serif;
+        }
+
+        .particles {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .camera-container {
+            position: relative;
+            z-index: 2;
+            perspective: 1000px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Zarf */
+        .envelope-wrapper {
+            position: relative;
+            width: 450px;
+            height: 300px;
+            background-color: var(--envelope-color);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+            cursor: pointer;
+            transition: transform 0.5s ease;
+        }
+
+        .envelope-wrapper:hover {
+            transform: translateY(-5px);
+        }
+
+        .envelope-flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 0;
+            height: 0;
+            border-left: 225px solid transparent;
+            border-right: 225px solid transparent;
+            border-top: 150px solid var(--envelope-inside);
+            transform-origin: top;
+            transition: transform 0.4s ease 0.4s, z-index 0.1s ease 0.4s;
+            z-index: 4;
+        }
+
+        .envelope-pockets {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 0;
+            border-left: 225px solid rgba(225, 185, 160, 0.9);
+            border-right: 225px solid rgba(225, 185, 160, 0.9);
+            border-bottom: 150px solid rgba(200, 150, 120, 1);
+            z-index: 3;
+        }
+
+        /* Mektup Kağıdı */
+        .letter-paper {
+            position: absolute;
+            top: 10px;
+            left: 25px;
+            width: 400px;
+            height: 270px;
+            background-color: var(--paper-color);
+            padding: 30px;
+            border-radius: 4px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.05);
+            transition: transform 0.6s ease, height 0.6s ease, top 0.6s ease;
+            z-index: 2;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* Mektup İçeriği Alanı (Kaydırılabilir) */
+        .scrollable-content {
+            overflow-y: auto;
+            flex-grow: 1;
+            padding-right: 5px;
+            margin-bottom: 20px;
+        }
+
+        /* Kaydırma çubuğunu gizleme/güzelleştirme */
+        .scrollable-content::-webkit-scrollbar {
+            width: 4px;
+        }
+        .scrollable-content::-webkit-scrollbar-thumb {
+            background-color: var(--envelope-color);
+            border-radius: 4px;
+        }
+
+        .letter-content {
+            color: var(--text-color);
+            font-size: 1.05rem;
+            line-height: 1.7;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            text-align: justify;
+            white-space: pre-wrap;
+        }
+
+        /* Spotify Çalma Arayüzü */
+        .spotify-player {
+            background-color: #121212;
+            color: white;
+            border-radius: 8px;
+            padding: 10px 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-family: 'Circular', 'Segoe UI', sans-serif;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.5s ease 1.5s, transform 0.5s ease 1.5s; /* Mektup açıldıktan sonra nazikçe belirecek */
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .track-info {
+            display: flex;
+            flex-direction: column;
+            max-width: 70%;
+        }
+
+        .track-name {
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: white;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .artist-name {
+            font-size: 0.75rem;
+            color: #b3b3b3;
+            margin-top: 2px;
+        }
+
+        .player-controls {
+            display: flex;
+            align-items: center;
+        }
+
+        .play-btn {
+            background-color: var(--spotify-green);
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .play-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .play-btn svg {
+            width: 16px;
+            height: 16px;
+            fill: black;
+        }
+
+        /* Animasyon Tetikleyicileri */
+        .envelope-wrapper.open .envelope-flap {
+            transform: rotateX(180deg);
+            z-index: 1;
+            transition: transform 0.4s ease, z-index 0.1s ease 0.1s;
+        }
+
+        .envelope-wrapper.open .letter-paper {
+            transform: translateY(-280px);
+            height: 520px;
+            top: -55px;
+            z-index: 5;
+            transition: transform 0.6s ease 0.4s, height 0.6s ease 0.4s, top 0.6s ease 0.4s;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .envelope-wrapper.open .letter-content {
+            opacity: 1;
+            transition: opacity 0.5s ease 1s;
+        }
+
+        .envelope-wrapper.open .spotify-player {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .seal {
+            position: absolute;
+            top: 130px;
+            left: 205px;
+            width: 40px;
+            height: 40px;
+            background-color: #bd3a42;
+            border-radius: 50%;
+            z-index: 5;
+            transition: opacity 0.3s ease 0.3s;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 1.2rem;
+        }
+
+        .envelope-wrapper.open .seal {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .hint {
+            position: absolute;
+            bottom: -40px;
+            width: 100%;
+            text-align: center;
+            color: #7a6b61;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 0.5; }
+            50% { opacity: 1; }
+            100% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="particles" id="particle-container"></div>
+
+    <div class="camera-container">
+        <div class="envelope-wrapper" id="envelope" onclick="openLetter()">
+            <div class="envelope-flap"></div>
+            <div class="seal">❤</div>
+            
+            <div class="letter-paper" onclick="event.stopPropagation();"> <!-- Tıklayınca zarfın kapanmasını engellemek için -->
+                <div class="scrollable-content">
+                    <div class="letter-content" id="typed-text"></div>
+                </div>
+
+                <!-- Spotify Mini Player -->
+                <div class="spotify-player">
+                    <div class="track-info">
+                        <span class="track-name">Araf</span>
+                        <span class="artist-name">Mor ve Ötesi</span>
+                    </div>
+                    <div class="player-controls">
+                        <button class="play-btn" id="playPauseBtn" onclick="toggleAudio()">
+                            <!-- Oynat İkonu (SVG) -->
+                            <svg id="play-icon" viewBox="0 0 24 24"><path d="M7 6v12l10-6z"/></svg>
+                            <!-- Durdur İkonu (SVG) - Başlangıçta gizli -->
+                            <svg id="pause-icon" viewBox="0 0 24 24" style="display:none;"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="envelope-pockets"></div>
+            <div class="hint" id="hint-text">Açmak için zarfa tıkla...</div>
+        </div>
+    </div>
+
+    <!-- Gizli Audio Etiketi -->
+    <!-- MP3 dosyanın adını buraya tam yazmalısın. Aynı klasörde olmaları en rahatıdır. -->
+    <audio id="bg-music" src="araf.mp3" preload="auto"></audio>
+
+    <script>
+        // --- BURAYA KIZA YAZILACAK MEKTUBU YAZIN ---
+        const mektupMetni = `Gözde,\n\nTanışalı henüz çok kısa bir süre oldu ama bana hissettirdiğin o özel duyguları daha önce hiç yaşamamıştım. Maalesef yaptığım hataların farkındayım ve belki de senin gözünde kredimi çoktan kaybettim. Ama inan bana, ben o hatalardan ibaret biri değilim. Yaptığım yanlışları bir daha asla tekrarlamayacağım.\n\nSana o kadar çok değer veriyorum ki, senin karşında gururumun hiçbir önemi yok. Eğer içinde bana dair azıcık da olsa bir umut kırıntısı varsa, izin ver her şeyi zamana ve akışına bırakalım; geriye kalan her şeyi ben hallederim. Sana o bildiğin insan olmadığımı zamanla kanıtlamak istiyorum.\n\nİleride hayatımın aşkı olacağına tüm kalbimle inanıyorum. Eğer bana bu zamanı tanırsan seni bir kez olsun bile pişman ettirmeyeceğime, her an 'iyi ki' dedirteceğime söz veriyorum. Sana sonsuz bir sadakat ve sevgi sunmak için buradayım...\n\nSadece ufak bir şans... Gerisi zaman ve bizde.`;
+
+
+        const audio = document.getElementById('bg-music');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const playIcon = document.getElementById('play-icon');
+        const pauseIcon = document.getElementById('pause-icon');
+
+        // Şarkı yüklenince direkt 65. saniyeye (1:05) ayarla
+        audio.currentTime = 65;
+
+        function openLetter() {
+            const envelope = document.getElementById('envelope');
+            const hint = document.getElementById('hint-text');
+            
+            if (!envelope.classList.contains('open')) {
+                envelope.classList.add('open');
+                hint.style.opacity = '0';
+                
+                setTimeout(() => {
+                    typeWriter(mektupMetni, 0);
+                }, 1000);
+            }
+        }
+
+        function typeWriter(text, i) {
+            if (i < text.length) {
+                document.getElementById("typed-text").innerHTML += text.charAt(i);
+                i++;
+                setTimeout(function() {
+                    typeWriter(text, i);
+                }, 40);
+            }
+        }
+
+        // Müzik Oynat / Durdur Fonksiyonu
+        function toggleAudio() {
+            if (audio.paused) {
+                // Eğer şarkı bir şekilde başa sardıysa veya bittiyse diye garantiye alalım
+                if (audio.currentTime < 65) {
+                    audio.currentTime = 65;
+                }
+                audio.play();
+                playIcon.style.display = 'none';
+                pauseIcon.style.style.display = 'block'; // Hata olmaması için düzeltildi: pauseIcon.style.display = 'block';
+                pauseIcon.style.display = 'block';
+            } else {
+                audio.pause();
+                playIcon.style.display = 'block';
+                pauseIcon.style.display = 'none';
+            }
+        }
+
+        /* Arka plan parçacıkları */
+        const particleContainer = document.getElementById('particle-container');
+        for (let i = 0; i < 30; i++) {
+            const particle = document.createElement('div');
+            particle.style.position = 'absolute';
+            particle.style.width = Math.random() * 8 + 4 + 'px';
+            particle.style.height = particle.style.width;
+            particle.style.background = 'rgba(189, 58, 66, 0.15)';
+            particle.style.borderRadius = '50%';
+            particle.style.left = Math.random() * 100 + 'vw';
+            particle.style.top = Math.random() * -20 + 'px';
+            particle.style.animation = `fall ${Math.random() * 5 + 5}s linear infinite`;
+            particle.style.animationDelay = `${Math.random() * 5}s`;
+            particleContainer.appendChild(particle);
+        }
+
+        const style = document.createElement('style');
+        style.innerHTML = `
+            @keyframes fall {
+                0% { transform: translateY(0) translateX(0) rotate(0deg); opacity: 0; }
+                10% { opacity: 1; }
+                90% { opacity: 1; }
+                100% { transform: translateY(105vh) translateX(${Math.random() * 100 - 50}px) rotate(360deg); opacity: 0; }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
